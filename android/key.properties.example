@@ -1,0 +1,5 @@
+# Copy to android/key.properties and fill in. Never commit the copy.
+storeFile=/absolute/path/to/zara-release.jks
+storePassword=
+keyAlias=zara
+keyPassword=
