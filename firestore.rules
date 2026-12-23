@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Zara: customers see only their own data; admins (role set by hand or by setAdminRole) see everything.
+// Order totals written by the app are recalculated by the onOrderCreated function.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function restaurantOpen() {
+      return get(/databases/$(db)/documents/settings/restaurant).data.isOpen == true;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.role == 'customer'
+        && request.resource.data.isBlocked == false
+        && request.resource.data.get('orderCount', 0) == 0;
+      // Customers edit their own profile and push tokens, never their role, block flag or order count.
+      allow update: if isAdmin() || (isOwner(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['role', 'isBlocked', 'orderCount', 'createdAt']));
+      allow delete: if false;
+
+      match /{sub=**} { allow read, write: if isOwner(uid); }
+    }
+
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /foods/{id}      { allow read: if true; allow write: if isAdmin(); }
+    match /offers/{id}     { allow read: if true; allow write: if isAdmin(); }
+    match /settings/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /stats/{id}      { allow read: if isAdmin(); allow write: if false; }
+
+    match /orders/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && !me().isBlocked
+        && restaurantOpen()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'placed'
+        && !('orderNumber' in request.resource.data)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 50;
+      // A customer may only cancel, and only while the order is still "placed".
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.userId == request.auth.uid
+        && resource.data.status == 'placed'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelReason']));
+      allow delete: if false;
+    }
+  }
+}

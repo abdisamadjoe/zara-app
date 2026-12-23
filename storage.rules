@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// Menu images: anyone can view; only admins upload, images only, under 5 MB.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function isImageFolder(folder) {
+      return folder in ['food_images', 'category_images', 'offer_images'];
+    }
+
+    match /{folder}/{file} {
+      allow read: if isImageFolder(folder);
+      allow create, update: if isImageFolder(folder) && isAdmin()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isImageFolder(folder) && isAdmin();
+    }
+  }
+}
