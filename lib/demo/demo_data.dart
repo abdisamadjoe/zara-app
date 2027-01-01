@@ -8,7 +8,7 @@ import '../models/order.dart';
 import '../models/restaurant_settings.dart';
 import '../models/stats.dart';
 
-/// Sample data for demo mode (lib/main_demo.dart). Photos: Unsplash, with the background removed by its image service.
+/// Sample data for demo mode (lib/main.dart). Photos: Unsplash, with the background removed by its image service.
 abstract final class DemoData {
   /// [zoom] closes in on ([x], [y]), both from 0 to 1, for photos with more than the dish in them.
   static String _img(String id, {double zoom = 1, double x = 0.5, double y = 0.5}) =>
@@ -351,14 +351,12 @@ abstract final class DemoData {
     ),
   ];
 
-  static final customer = customerWith('01');
-
-  static AppUser customerWith(String avatar) => AppUser(
+  static final customer = AppUser(
     uid: 'c1',
     name: 'Hodan Ali',
     phone: '+252615550101',
     email: 'customer@example.com',
-    avatar: avatar,
+    avatar: '01',
     orderCount: 4,
     createdAt: now.subtract(const Duration(days: 64)),
   );
@@ -569,7 +567,7 @@ abstract final class DemoData {
     cancelReason: 'The restaurant is closed right now.',
   );
 
-  static AppOrder? order(String id) => [...orders, refused].where((o) => o.id == id).firstOrNull;
+  static AppOrder? order(String id) => orders.where((o) => o.id == id).firstOrNull;
 
   static List<AppOrder> ordersFor(String uid) => orders.where((o) => o.userId == uid).toList();
 

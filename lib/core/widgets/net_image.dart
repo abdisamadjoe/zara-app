@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -78,7 +79,11 @@ class NetImage extends StatefulWidget {
 
   /// Where photos come from. Tests swap it for one that needs no network.
   @visibleForTesting
-  static ImageProvider Function(String url) provider = CachedNetworkImageProvider.new;
+  static ImageProvider Function(String url) provider = _provider;
+
+  /// Demo mode keeps the photos the admin picks on the phone.
+  static ImageProvider _provider(String url) =>
+      url.startsWith('file:') ? FileImage(File.fromUri(Uri.parse(url))) : CachedNetworkImageProvider(url);
 
   /// Lets tests show photos without a network: a missing one draws as a grey block.
   @visibleForTesting

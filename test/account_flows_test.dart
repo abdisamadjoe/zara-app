@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zara/core/widgets/buttons.dart';
 import 'package:zara/core/widgets/cards.dart';
@@ -11,9 +12,11 @@ import 'package:zara/demo/demo_overrides.dart';
 import 'package:zara/demo/demo_screens.dart';
 import 'package:zara/features/admin/dashboard/screens/dashboard_screen.dart';
 import 'package:zara/features/auth/screens/login_screen.dart';
+import 'package:zara/features/customer/cart/providers/cart_providers.dart';
 import 'package:zara/features/customer/home/screens/home_screen.dart';
 import 'package:zara/features/customer/profile/widgets/picture_picker.dart';
 import 'package:zara/models/order.dart';
+import 'package:zara/services/service_providers.dart';
 
 import 'support/screen_harness.dart';
 
@@ -113,6 +116,23 @@ void main() {
     await logIn(tester, 'Customer@example.com ', DemoAccounts.customerPassword);
     expect(find.byType(LoginScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('a customer orders, and the admin sees it', (tester) async {
+    await openScreen(tester, screen('10_checkout'));
+    await tap(tester, find.widgetWithText(PrimaryButton, 'Place order'));
+    final c = ProviderScope.containerOf(tester.element(find.byType(Navigator).first));
+    final db = c.read(localDbProvider);
+    final placed = AppOrder.fromDoc(db.all('orders').singleWhere((o) => DemoData.order(o.id) == null));
+    expect(placed.status, OrderStatus.placed);
+    expect(c.read(cartProvider), isEmpty);
+
+    await c.read(authServiceProvider).signOut();
+    await wait(tester);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await logIn(tester, 'admin@example.com', DemoAccounts.adminPassword);
+    await tap(tester, find.text('Orders').last);
+    expect(find.textContaining(placed.displayNumber, findRichText: true), findsWidgets);
   });
 
   testWidgets('a wrong password stays on login and says so', (tester) async {

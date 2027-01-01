@@ -3,14 +3,13 @@
 </p>
 
 <p align="center">
-  A restaurant ordering app with a customer side and an admin side, built with Flutter and Firebase.
+  A restaurant ordering app with a customer side and an admin side, built with Flutter. It runs on a local database, with no server.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter: 3.47">
   <img src="https://img.shields.io/badge/Dart-3.13-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart: 3.13">
-  <img src="https://img.shields.io/badge/Firebase-backend-DD2C00?style=flat-square&logo=firebase&logoColor=white" alt="Firebase: backend">
-  <img src="https://img.shields.io/badge/TypeScript-functions-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript: functions">
+  <img src="https://img.shields.io/badge/data-on%20the%20phone-2E7D32?style=flat-square" alt="data: on the phone">
   <img src="https://img.shields.io/badge/Riverpod-3-437E17?style=flat-square" alt="Riverpod: 3">
   <img src="https://img.shields.io/badge/platform-Android%20%7C%20iOS-555555?style=flat-square" alt="platform: Android %7C iOS">
   <img src="https://img.shields.io/badge/status-sample%20project-E0A100?style=flat-square" alt="status: sample project">
@@ -52,26 +51,29 @@ All screens: [customer](screenshots/overview_customer.jpg) and [admin](screensho
 
 ## Quick start
 
-No Firebase project is needed. Demo mode runs the real screens on sample data.
+No server or account setup is needed. The app starts with sample data and keeps every change on the phone.
 
 ```sh
 git clone https://github.com/abdisamadjoe/zara-app.git
 cd zara-app
 flutter pub get
-flutter run -t lib/main_demo.dart                              # signed in as a customer
-flutter run -t lib/main_demo.dart --dart-define=ROLE=guest     # from the welcome page
-flutter run -t lib/main_demo.dart --dart-define=ROLE=admin     # admin side
+flutter run                                # from the welcome page, or whoever logged in last
+flutter run --dart-define=ROLE=customer    # straight in as the customer
+flutter run --dart-define=ROLE=admin       # straight in as the admin
 ```
 
-Log in to the demo with either account. They only open the sample data.
+Log in with either account. They only open the data on this phone.
 
 | Side | Email | Password |
 |---|---|---|
 | Admin | `admin@example.com` | `ZaraAdmin2027` |
 | Customer | `customer@example.com` | `ZaraCustomer2027` |
 
-Hearts, the profile picture and logging in work in demo mode. Other actions that save data, such as registering and
-placing an order, need Firebase.
+Place an order as the customer, log out, and it is waiting on the admin side. Orders, the menu, offers, settings,
+addresses and favorites are all saved on the phone. Clearing the app's data brings the sample data back.
+
+Each phone has its own data. Creating accounts, SMS codes, password resets and push notifications need a server, so
+they are not part of the local version.
 
 ## Tests
 
@@ -91,8 +93,8 @@ flutter test tool/screenshots_test.dart --dart-define=OUT=/tmp/shots
 | Part | Used |
 |---|---|
 | App | Flutter 3.47, Riverpod 3, go_router 18 |
-| Backend | Firebase Auth, Firestore, Storage, Cloud Messaging, Crashlytics |
-| Server code | Cloud Functions, TypeScript, Node 22 |
+| Data | Local database on the phone ([lib/demo/local_db.dart](lib/demo/local_db.dart)) |
+| Optional backend, not connected | Firebase, with Cloud Functions in TypeScript |
 | Bundle id | `com.zararestaurant.zara` |
 
 Design rules are in [design/UNSLOP.md](design/UNSLOP.md).
@@ -101,7 +103,9 @@ Design rules are in [design/UNSLOP.md](design/UNSLOP.md).
 
 ```
 lib/
-  main.dart, app.dart            Firebase init, Crashlytics, router, push setup
+  main.dart, app.dart            starts the app on the local database
+  main_firebase.dart             starts it on a Firebase project instead
+  demo/                          local database, its repositories, sample data, the two accounts
   core/                          theme, router (role guards), shared widgets, money/pricing utils
   models/                        plain immutable models with fromDoc/toMap
   services/                      auth, Firestore repositories, storage, messaging
@@ -132,9 +136,10 @@ firestore.rules, storage.rules, firestore.indexes.json
 - **Push.** Admins get "New order #1025" with the customer and total. Customers get each status change. Tapping a notification opens
   that order. Android uses the `zara_orders` channel.
 
-## Firebase setup
+## Firebase setup (optional)
 
-Only needed to run against a real backend. Demo mode works without it.
+This project is not connected to Firebase. These steps are only for turning it into a live app, where phones share
+orders. Run that version with `flutter run -t lib/main_firebase.dart`.
 
 You need the Firebase CLI (`npm i -g firebase-tools`) and the FlutterFire CLI (`dart pub global activate flutterfire_cli`).
 
@@ -191,14 +196,14 @@ cut-outs, the way the demo looks. Ordinary photos fill their frame.
 ```sh
 keytool -genkey -v -keystore ~/zara-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias zara
 cp android/key.properties.example android/key.properties   # then fill it in
-flutter build appbundle
+flutter build appbundle -t lib/main_firebase.dart   # leave out -t for the local version
 ```
 
 Without `android/key.properties` a release build is signed with the debug key. That is fine for testing, and Google
 Play refuses it.
 
 **iOS.** Needs a Mac with Xcode and an Apple Developer account: open `ios/Runner.xcworkspace`, choose the team, then
-`flutter build ipa`. The iOS app has not been built yet.
+`flutter build ipa -t lib/main_firebase.dart`. The iOS app has not been built yet.
 
 For each release, raise `version` in `pubspec.yaml` and `AppConstants.version` together. A test compares them.
 
@@ -209,8 +214,8 @@ For each release, raise `version` in `pubspec.yaml` and `AppConstants.version` t
 | Logo | An interim "Z" drawn for this app | Replace `assets/brand/mark.svg`, run `python3 tool/brand_icons.py` for all icons and splash images, and update `ZaraMark` in `lib/core/widgets/zara_logo.dart` |
 | Brand colour | Leaf green `#437E17` for buttons and words, `#6AA238` for icons and large words | `lib/core/theme/app_colors.dart`, `android/app/src/main/res/values/colors.xml`, `tool/brand_icons.py`, `ios/Runner/Base.lproj/LaunchScreen.storyboard` |
 | Welcome picture | A stock rider and pizza | A photo of Zara's own rider and pizza, same file names in `assets/images/` |
-| Dishes, prices, photos | Sample dishes with Unsplash photos, in demo mode only | The admin area: Menu, Categories, Offers |
-| Phone, hours, delivery fee, minimum order | Sample values, in demo mode only | The admin area: More, Restaurant settings |
+| Dishes, prices, photos | Sample dishes with Unsplash photos, in the local version only | The admin area: Menu, Categories, Offers |
+| Phone, hours, delivery fee, minimum order | Sample values, in the local version only | The admin area: More, Restaurant settings |
 | Privacy policy page | None | Google Play and the App Store both ask for its address |
 
 ## Differences from the plan

@@ -13,6 +13,7 @@ import 'package:zara/core/router/app_router.dart';
 import 'package:zara/core/widgets/net_image.dart';
 import 'package:zara/demo/demo_overrides.dart';
 import 'package:zara/demo/demo_screens.dart';
+import 'package:zara/features/auth/screens/onboarding_screen.dart';
 
 const phone = Size(360, 720);
 const tablet = Size(900, 1200);
@@ -54,7 +55,7 @@ Future<void> openScreen(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   NetImage.debugPhotos = photos;
 
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({onboardingSeenKey: true});
   final prefs = await SharedPreferences.getInstance();
   await seedDemoPrefs(prefs);
   final container = ProviderContainer(overrides: [...demoSession(prefs), ...content()]);
