@@ -14,6 +14,7 @@ import '../features/customer/profile/providers/profile_providers.dart';
 import '../models/cart_item.dart';
 import '../models/order.dart';
 import '../services/service_providers.dart';
+import 'demo_auth.dart';
 import 'demo_data.dart';
 
 /// Which kind of user the demo is showing.
@@ -78,6 +79,8 @@ List<Override> demoSession(SharedPreferences prefs) => [
     (ref) => ref.watch(demoStageProvider) == SessionStage.admin ? DemoData.admin.uid : DemoData.customer.uid,
   ),
   authStateProvider.overrideWith((ref) => Stream.value(null)),
+  authServiceProvider.overrideWith((ref) => DemoAuthService((s) => ref.read(demoStageProvider.notifier).set(s))),
+  messagingServiceProvider.overrideWith((ref) => DemoMessagingService()),
   signInEmailProvider.overrideWithValue(DemoData.customer.email),
 ];
 

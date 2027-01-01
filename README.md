@@ -63,8 +63,15 @@ flutter run -t lib/main_demo.dart --dart-define=ROLE=guest     # from the welcom
 flutter run -t lib/main_demo.dart --dart-define=ROLE=admin     # admin side
 ```
 
-Hearts and the profile picture work in demo mode. Other actions that save data, such as logging in and placing an
-order, need Firebase.
+Log in to the demo with either account. They only open the sample data.
+
+| Side | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `ZaraAdmin2027` |
+| Customer | `customer@example.com` | `ZaraCustomer2027` |
+
+Hearts, the profile picture and logging in work in demo mode. Other actions that save data, such as registering and
+placing an order, need Firebase.
 
 ## Tests
 
@@ -155,6 +162,18 @@ You need the Firebase CLI (`npm i -g firebase-tools`) and the FlutterFire CLI (`
 
 Admins cannot sign themselves up. Register normally in the app, then in the Firestore console open
 `users/<uid>` and change `role` from `customer` to `admin`. Restart the app and it opens the admin area.
+
+Or create the admin and a test customer in one go. Copy `functions/accounts.example.json` to
+`functions/accounts.local.json` (git ignores it), fill in the emails and passwords, and download a service account key
+from Firebase → Project settings → Service accounts. Then:
+
+```sh
+cd functions
+GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json node scripts/create-accounts.mjs <project-id>
+```
+
+Do not reuse the demo passwords: this repository is public.
+
 After that, an admin can promote staff from **More → Customers → (customer) → Make staff**.
 
 ### Before the first order

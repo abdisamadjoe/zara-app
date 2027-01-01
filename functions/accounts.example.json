@@ -1,0 +1,4 @@
+{
+  "admin": { "name": "Restaurant Owner", "email": "", "password": "" },
+  "customer": { "name": "Test Customer", "email": "", "password": "" }
+}

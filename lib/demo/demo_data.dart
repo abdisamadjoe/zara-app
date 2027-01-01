@@ -357,7 +357,7 @@ abstract final class DemoData {
     uid: 'c1',
     name: 'Hodan Ali',
     phone: '+252615550101',
-    email: 'hodan@example.com',
+    email: 'customer@example.com',
     avatar: avatar,
     orderCount: 4,
     createdAt: now.subtract(const Duration(days: 64)),
@@ -367,7 +367,7 @@ abstract final class DemoData {
     uid: 'a1',
     name: 'Zahra Ahmed',
     phone: '+252612345678',
-    email: 'owner@example.com',
+    email: 'admin@example.com',
     role: UserRole.admin,
   );
 

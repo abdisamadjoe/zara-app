@@ -5,9 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zara/core/widgets/buttons.dart';
 import 'package:zara/core/widgets/cards.dart';
 import 'package:zara/core/widgets/user_photo.dart';
+import 'package:zara/demo/demo_auth.dart';
 import 'package:zara/demo/demo_data.dart';
 import 'package:zara/demo/demo_overrides.dart';
 import 'package:zara/demo/demo_screens.dart';
+import 'package:zara/features/admin/dashboard/screens/dashboard_screen.dart';
+import 'package:zara/features/auth/screens/login_screen.dart';
+import 'package:zara/features/customer/home/screens/home_screen.dart';
 import 'package:zara/features/customer/profile/widgets/picture_picker.dart';
 import 'package:zara/models/order.dart';
 
@@ -84,6 +88,38 @@ void main() {
           .where((f) => f.decoration?.errorText != null || f.decoration?.error != null),
       isNotEmpty,
     );
+  });
+
+  Future<void> logIn(WidgetTester tester, String email, String password) async {
+    await tester.enterText(find.byType(TextField).first, email);
+    await tester.enterText(find.byType(TextField).last, password);
+    await tap(tester, find.widgetWithText(PrimaryButton, 'Log In'));
+  }
+
+  testWidgets('the demo admin account opens the admin side, and logs out', (tester) async {
+    await openScreen(tester, screen('03_login'));
+    await logIn(tester, 'admin@example.com', DemoAccounts.adminPassword);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    await tap(tester, find.text('More'));
+    await tap(tester, find.text('Log out'));
+    await tap(tester, find.text('Log out').last);
+    await wait(tester);
+    expect(find.byType(DashboardScreen), findsNothing);
+    expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('the demo customer account opens the customer side', (tester) async {
+    await openScreen(tester, screen('03_login'));
+    await logIn(tester, 'Customer@example.com ', DemoAccounts.customerPassword);
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('a wrong password stays on login and says so', (tester) async {
+    await openScreen(tester, screen('03_login'));
+    await logIn(tester, 'admin@example.com', DemoAccounts.customerPassword);
+    expect(find.text('Email or password is incorrect.'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 
   testWidgets('the code boxes fill from one field, digits only', (tester) async {
